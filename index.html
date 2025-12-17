@@ -1,0 +1,1392 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="h-full">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>منصة كلية الهندسة - بني سويف</title>
+  
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdn.jsdelivr.net/npm/daisyui@4.12.10/dist/full.min.css" rel="stylesheet" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+  
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+  
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;800;900&display=swap" rel="stylesheet">
+  
+  <style>
+    * { scroll-behavior: smooth; }
+    body { 
+      font-family: 'Cairo', sans-serif; 
+      transition: background 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    
+    .theme-dark {
+      background: linear-gradient(135deg, #0a0a1f 0%, #1a1a3e 50%, #0f172a 100%);
+    }
+    .theme-ocean {
+      background: linear-gradient(135deg, #001f3f 0%, #003d7a 50%, #0066cc 100%);
+    }
+    .theme-sunset {
+      background: linear-gradient(135deg, #1a0a2e 0%, #3d1a52 50%, #7b2869 100%);
+    }
+    .theme-forest {
+      background: linear-gradient(135deg, #0a1f0f 0%, #1a3d2e 50%, #2e5d4a 100%);
+    }
+    
+    .animated-bg {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      opacity: 0.25;
+      pointer-events: none;
+    }
+    
+    .floating-shape {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(60px);
+      animation: float 12s infinite ease-in-out;
+    }
+    
+    @keyframes float {
+      0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+      33% { transform: translate3d(80px, -80px, 0) scale(1.1); }
+      66% { transform: translate3d(-80px, 80px, 0) scale(0.9); }
+    }
+    
+    .glass { 
+      background: rgba(255, 255, 255, 0.04); 
+      backdrop-filter: blur(16px); 
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 4px 24px rgba(0, 0, 0, 0.2);
+    }
+    
+    .glass-strong {
+      background: rgba(255, 255, 255, 0.07);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    
+    .course-card {
+      opacity: 0;
+      transform: translateY(20px);
+      animation: fadeInUp 0.4s ease-out forwards;
+    }
+    
+    @keyframes fadeInUp {
+      to { opacity: 1; transform: translateY(0); }
+    }
+    
+    .course-card:hover {
+      transform: translateY(-8px) scale(1.02);
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+    }
+    
+    .course-card:nth-child(n) { animation-delay: calc(var(--index) * 0.03s); }
+    
+    .gradient-text {
+      background: linear-gradient(135deg, #06b6d4 0%, #a855f7 50%, #ec4899 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.03); }
+    ::-webkit-scrollbar-thumb { 
+      background: linear-gradient(135deg, #06b6d4, #a855f7); 
+      border-radius: 10px; 
+    }
+    
+    .favorite-btn { transition: all 0.2s ease; }
+    .favorite-btn.active { color: #ec4899; transform: scale(1.15); }
+    
+    .notification {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 9999;
+      animation: slideIn 0.3s ease-out, slideOut 0.3s ease-in 2.7s forwards;
+    }
+    
+    @keyframes slideIn {
+      from { transform: translateX(100%); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+    
+    @keyframes slideOut {
+      to { transform: translateX(100%); opacity: 0; }
+    }
+    
+    .modal-box {
+      max-height: 85vh;
+      overflow-y: auto;
+    }
+    
+    .btn { transition: all 0.2s ease; }
+    .btn:hover { transform: translateY(-2px); }
+    
+    .theme-btn {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+    .theme-btn:hover { transform: scale(1.15); }
+    
+    .video-container {
+      position: relative;
+      padding-bottom: 56.25%;
+      height: 0;
+      overflow: hidden;
+      border-radius: 12px;
+    }
+    
+    .video-container iframe {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      border: none;
+    }
+    
+    @media (min-width: 1536px) {
+      .courses-grid-2xl { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+    
+    .stat-card {
+      transition: all 0.3s ease;
+    }
+    
+    .stat-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 15px 30px rgba(0, 0, 0, 0.3);
+    }
+
+    .admin-badge {
+      background: linear-gradient(135deg, #f59e0b 0%, #ef4444 100%);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.8; }
+    }
+  </style>
+</head>
+<body class="min-h-screen text-white theme-dark" id="mainBody">
+
+<div class="animated-bg" id="animatedBg">
+  <div class="floating-shape" style="width: 280px; height: 280px; background: #06b6d4; top: 10%; right: 10%;"></div>
+  <div class="floating-shape" style="width: 350px; height: 350px; background: #a855f7; bottom: 20%; left: 15%; animation-delay: -4s;"></div>
+  <div class="floating-shape" style="width: 220px; height: 220px; background: #ec4899; top: 50%; right: 40%; animation-delay: -8s;"></div>
+</div>
+
+<!-- زر تسجيل دخول المدير -->
+<div class="fixed top-6 left-6 z-50">
+  <button id="adminBtn" class="btn btn-circle glass-strong hover:scale-110" onclick="toggleAdminLogin()" title="تسجيل دخول المدير">
+    <i data-lucide="shield" class="w-6 h-6 text-orange-400"></i>
+  </button>
+</div>
+
+<!-- أزرار تغيير المظهر -->
+<div class="fixed bottom-6 left-6 z-50 flex flex-col gap-2.5">
+  <div class="theme-btn glass" onclick="changeTheme('dark')" title="مظهر داكن">
+    <i data-lucide="moon" class="w-5 h-5 text-blue-400"></i>
+  </div>
+  <div class="theme-btn glass" onclick="changeTheme('ocean')" title="مظهر المحيط">
+    <i data-lucide="waves" class="w-5 h-5 text-cyan-400"></i>
+  </div>
+  <div class="theme-btn glass" onclick="changeTheme('sunset')" title="مظهر الغروب">
+    <i data-lucide="sunset" class="w-5 h-5 text-pink-400"></i>
+  </div>
+  <div class="theme-btn glass" onclick="changeTheme('forest')" title="مظهر الغابة">
+    <i data-lucide="trees" class="w-5 h-5 text-green-400"></i>
+  </div>
+</div>
+
+<!-- زر إضافة مادة (يظهر للمدير فقط) -->
+<div class="fixed bottom-6 right-6 z-50" id="addCourseBtn" style="display: none;">
+  <button class="btn btn-lg btn-circle glass-strong hover:scale-110" onclick="openAddCourseModal()" title="إضافة مادة جديدة">
+    <i data-lucide="plus" class="w-8 h-8 text-cyan-400"></i>
+  </button>
+</div>
+
+<div class="container mx-auto p-4 md:p-6 max-w-7xl relative z-10">
+
+  <header class="text-center mb-10 mt-6 md:mt-8">
+    <div class="inline-block glass-strong rounded-3xl px-6 py-5 mb-5">
+      <h1 class="text-4xl md:text-5xl font-black gradient-text mb-2">
+        🎓 كلية الهندسة - بني سويف
+      </h1>
+      <p class="text-cyan-300 text-base md:text-lg font-medium">منصتك الشاملة لجميع المواد والمحاضرات والمراجع</p>
+      <div id="adminStatus" style="display: none;" class="mt-3">
+        <span class="admin-badge px-4 py-2 rounded-full text-white font-bold text-sm">
+          👑 وضع المدير
+        </span>
+      </div>
+      <div class="mt-2">
+        <span id="storageMode" class="text-xs text-gray-400"></span>
+      </div>
+    </div>
+    
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 max-w-4xl mx-auto mb-6">
+      <div class="stat-card glass rounded-2xl p-4">
+        <div class="text-3xl font-black text-cyan-400" id="totalCourses">0</div>
+        <div class="text-xs text-gray-400">مادة متاحة</div>
+      </div>
+      <div class="stat-card glass rounded-2xl p-4">
+        <div class="text-3xl font-black text-purple-400" id="totalDepts">0</div>
+        <div class="text-xs text-gray-400">قسم</div>
+      </div>
+      <div class="stat-card glass rounded-2xl p-4">
+        <div class="text-3xl font-black text-pink-400">75+</div>
+        <div class="text-xs text-gray-400">رابط لكل مادة</div>
+      </div>
+      <div class="stat-card glass rounded-2xl p-4">
+        <div class="text-3xl font-black text-green-400">24/7</div>
+        <div class="text-xs text-gray-400">متاح دائماً</div>
+      </div>
+    </div>
+  </header>
+
+  <div class="glass-strong rounded-3xl p-5 mb-6">
+    <div class="relative mb-5">
+      <input type="text" id="search" placeholder="ابحث عن أي مادة... جرب: استاتيكا، جبر، رسم هندسي" 
+             class="w-full input input-lg glass-strong text-white placeholder-gray-400 text-base md:text-lg pr-4 pl-12"
+             onkeyup="filterCourses()">
+      <i data-lucide="search" class="absolute left-4 top-1/2 -translate-y-1/2 text-cyan-400 w-6 h-6"></i>
+    </div>
+    
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-2.5">
+      <select id="deptFilter" class="select select-bordered glass text-sm" onchange="filterCourses()">
+        <option value="">كل الأقسام 📚</option>
+      </select>
+      <select id="semFilter" class="select select-bordered glass text-sm" onchange="filterCourses()">
+        <option value="">كل الترمات 📅</option>
+      </select>
+      <button class="btn btn-outline btn-cyan text-sm" onclick="resetFilters()">
+        <i data-lucide="refresh-cw" class="w-4 h-4"></i> إعادة تعيين
+      </button>
+      <button class="btn btn-outline btn-purple text-sm" onclick="refreshCourses()">
+        <i data-lucide="download" class="w-4 h-4"></i> تحديث
+      </button>
+    </div>
+  </div>
+
+  <div class="text-center mb-5">
+    <span id="resultsCount" class="text-cyan-300 text-lg font-semibold"></span>
+  </div>
+
+  <div id="coursesGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 courses-grid-2xl gap-5 mb-10">
+  </div>
+
+  <footer class="glass-strong rounded-3xl p-6 text-center mt-12">
+    <div class="text-2xl font-black gradient-text mb-2">منصة كلية الهندسة</div>
+    <p class="text-gray-400 text-sm">© 2025 كلية الهندسة - بني سويف | جميع الحقوق محفوظة</p>
+  </footer>
+</div>
+
+<!-- نافذة تسجيل دخول المدير -->
+<dialog id="admin_login_modal" class="modal">
+  <div class="modal-box glass text-white p-6 max-w-md"> 
+    <h3 class="font-bold text-2xl text-orange-300 mb-5">🔐 تسجيل دخول المدير</h3>
+    <div class="space-y-4">
+      <div class="form-control">
+        <label class="label"><span class="label-text text-white">البريد الإلكتروني</span></label>
+        <input type="email" id="admin_username" class="input glass" placeholder="admin@engineering.com">
+      </div>
+      <div class="form-control">
+        <label class="label"><span class="label-text text-white">كلمة المرور</span></label>
+        <input type="password" id="admin_password" class="input glass" placeholder="********">
+      </div>
+      <div id="login_error" class="text-red-400 text-sm" style="display: none;"></div>
+      <div class="text-xs text-gray-400">
+        <p>بيانات التسجيل الافتراضية:</p>
+        <p>البريد: admin@engineering.com</p>
+        <p>كلمة المرور: admin123</p>
+      </div>
+    </div>
+    <div class="modal-action">
+      <button type="button" class="btn btn-outline" onclick="document.getElementById('admin_login_modal').close()">إلغاء</button>
+      <button type="button" class="btn btn-primary" onclick="loginAdmin()">
+        <i data-lucide="log-in" class="w-4 h-4"></i> تسجيل الدخول
+      </button>
+    </div>
+  </div>
+  <form method="dialog" class="modal-backdrop"><button>إغلاق</button></form>
+</dialog>
+
+<!-- نافذة عرض المصادر -->
+<dialog id="resources_modal" class="modal">
+  <div class="modal-box glass text-white p-6 max-w-5xl w-11/12"> 
+    <h3 class="font-bold text-2xl text-cyan-300 mb-6" id="resources_modal_title">مصادر المادة</h3>
+    <div id="resources_content" class="space-y-5"></div>
+    <div class="modal-action">
+      <button type="button" class="btn btn-outline" onclick="document.getElementById('resources_modal').close()">إغلاق</button>
+    </div>
+  </div>
+  <form method="dialog" class="modal-backdrop"><button>إغلاق</button></form>
+</dialog>
+
+<!-- نافذة عرض الفيديو -->
+<dialog id="video_modal" class="modal">
+  <div class="modal-box glass text-white p-6 max-w-4xl w-11/12"> 
+    <h3 class="font-bold text-2xl text-cyan-300 mb-4" id="video_modal_title">الفيديو الأساسي</h3>
+    <div id="video_content" class="mb-4"></div>
+    <div class="modal-action">
+      <button type="button" class="btn btn-outline" onclick="closeVideoModal()">إغلاق</button>
+    </div>
+  </div>
+  <form method="dialog" class="modal-backdrop"><button>إغلاق</button></form>
+</dialog>
+
+<!-- نافذة اختيار الأيقونة -->
+<dialog id="icon_picker_modal" class="modal">
+  <div class="modal-box glass text-white p-6 max-w-5xl w-11/12"> 
+    <h3 class="font-bold text-2xl text-cyan-300 mb-5">اختر أيقونة للمادة</h3>
+    
+    <div class="space-y-4 max-h-96 overflow-y-auto">
+      <div>
+        <h4 class="text-lg font-bold text-purple-300 mb-2">الرياضيات والأرقام</h4>
+        <div class="grid grid-cols-8 md:grid-cols-12 gap-2">
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('∫')">∫</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('∑')">∑</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('π')">π</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('∞')">∞</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('√')">√</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('𝑥')">𝑥</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('📐')">📐</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('📊')">📊</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('📈')">📈</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('📉')">📉</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('🔢')">🔢</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('➗')">➗</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('➕')">➕</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('➖')">➖</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('✖️')">✖️</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('∆')">∆</button>
+        </div>
+      </div>
+      
+      <div>
+        <h4 class="text-lg font-bold text-green-300 mb-2">العلوم والكيمياء</h4>
+        <div class="grid grid-cols-8 md:grid-cols-12 gap-2">
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('🔬')">🔬</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('🧪')">🧪</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('⚗️')">⚗️</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('🧬')">🧬</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('🔭')">🔭</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('🌡️')">🌡️</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('⚛️')">⚛️</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('💉')">💉</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('🧫')">🧫</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('🦠')">🦠</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('🧲')">🧲</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('💊')">💊</button>
+        </div>
+      </div>
+      
+      <div>
+        <h4 class="text-lg font-bold text-cyan-300 mb-2">الهندسة والميكانيكا</h4>
+        <div class="grid grid-cols-8 md:grid-cols-12 gap-2">
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('⚙️')">⚙️</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('🔧')">🔧</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('🔨')">🔨</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('🛠️')">🛠️</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('⚖️')">⚖️</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('🚀')">🚀</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('✈️')">✈️</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('🏗️')">🏗️</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('🏭')">🏭</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('🏢')">🏢</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('🌉')">🌉</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('🔩')">🔩</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('📏')">📏</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('📐')">📐</button>
+        </div>
+      </div>
+      
+      <div>
+        <h4 class="text-lg font-bold text-yellow-300 mb-2">الكهرباء والإلكترونيات</h4>
+        <div class="grid grid-cols-8 md:grid-cols-12 gap-2">
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('⚡')">⚡</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('💡')">💡</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('🔌')">🔌</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('🔋')">🔋</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('📡')">📡</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('📻')">📻</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('🎛️')">🎛️</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('🔦')">🔦</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('💡')">💡</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('🌐')">🌐</button>
+        </div>
+      </div>
+      
+      <div>
+        <h4 class="text-lg font-bold text-pink-300 mb-2">الحاسب والبرمجة</h4>
+        <div class="grid grid-cols-8 md:grid-cols-12 gap-2">
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('💻')">💻</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('⌨️')">⌨️</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('🖥️')">🖥️</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('📱')">📱</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('🤖')">🤖</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('🎮')">🎮</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('🕹️')">🕹️</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('💿')">💿</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('📀')">📀</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('🔐')">🔐</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('🖱️')">🖱️</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('💾')">💾</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('🗄️')">🗄️</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('⚙️')">⚙️</button>
+        </div>
+      </div>
+      
+      <div>
+        <h4 class="text-lg font-bold text-orange-300 mb-2">التعليم والكتب</h4>
+        <div class="grid grid-cols-8 md:grid-cols-12 gap-2">
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('📚')">📚</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('📖')">📖</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('📝')">📝</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('✏️')">✏️</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('📓')">📓</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('📔')">📔</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('📕')">📕</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('📗')">📗</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('📘')">📘</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('📙')">📙</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('🎓')">🎓</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('🏫')">🏫</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('✍️')">✍️</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('🖊️')">🖊️</button>
+        </div>
+      </div>
+      
+      <div>
+        <h4 class="text-lg font-bold text-red-300 mb-2">الفيزياء والطاقة</h4>
+        <div class="grid grid-cols-8 md:grid-cols-12 gap-2">
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('🔥')">🔥</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('💧')">💧</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('☀️')">☀️</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('🌪️')">🌪️</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('❄️')">❄️</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('🌊')">🌊</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('⚡')">⚡</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('🌈')">🌈</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('🔆')">🔆</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('💨')">💨</button>
+        </div>
+      </div>
+      
+      <div>
+        <h4 class="text-lg font-bold text-indigo-300 mb-2">اللغات والأدب</h4>
+        <div class="grid grid-cols-8 md:grid-cols-12 gap-2">
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('🔤')">🔤</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('🔡')">🔡</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('🔠')">🔠</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('📰')">📰</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('📄')">📄</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('📃')">📃</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('✒️')">✒️</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('🖋️')">🖋️</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('🌍')">🌍</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('🗣️')">🗣️</button>
+        </div>
+      </div>
+      
+      <div>
+        <h4 class="text-lg font-bold text-teal-300 mb-2">الطب والصحة</h4>
+        <div class="grid grid-cols-8 md:grid-cols-12 gap-2">
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('🏥')">🏥</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('⚕️')">⚕️</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('💊')">💊</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('💉')">💉</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('🩺')">🩺</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('🩹')">🩹</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('🦷')">🦷</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('🧠')">🧠</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('🫀')">🫀</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('🫁')">🫁</button>
+        </div>
+      </div>
+      
+      <div>
+        <h4 class="text-lg font-bold text-gray-300 mb-2">عام ومتنوع</h4>
+        <div class="grid grid-cols-8 md:grid-cols-12 gap-2">
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('🎯')">🎯</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('🎨')">🎨</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('🎭')">🎭</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('🎪')">🎪</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('🎬')">🎬</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('🎤')">🎤</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('🎧')">🎧</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('🎼')">🎼</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('🎵')">🎵</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('🎶')">🎶</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('⭐')">⭐</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('✨')">✨</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('💫')">💫</button>
+          <button type="button" class="btn btn-sm glass hover:scale-110" onclick="selectIcon('🏛️')">🏛️</button>
+        </div>
+      </div>
+    </div>
+    
+    <div class="modal-action mt-4">
+      <button type="button" class="btn btn-outline" onclick="document.getElementById('icon_picker_modal').close()">إلغاء</button>
+    </div>
+  </div>
+  <form method="dialog" class="modal-backdrop"><button>إغلاق</button></form>
+</dialog>
+
+<!-- نافذة إضافة/تعديل مادة -->
+<dialog id="add_course_modal" class="modal">
+  <div class="modal-box glass text-white p-6 max-w-4xl w-11/12"> 
+    <h3 class="font-bold text-2xl text-cyan-300 mb-5" id="course_modal_title">إضافة مادة جديدة</h3>
+    
+    <div class="space-y-4">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div class="form-control">
+          <label class="label"><span class="label-text text-white">كود المادة</span></label>
+          <input type="text" id="course_code" class="input glass" placeholder="MATH101">
+        </div>
+        <div class="form-control">
+          <label class="label"><span class="label-text text-white">اسم المادة</span></label>
+          <input type="text" id="course_name" class="input glass" placeholder="تفاضل وتكامل">
+        </div>
+      </div>
+      
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div class="form-control">
+          <label class="label"><span class="label-text text-white">القسم</span></label>
+          <select id="course_dept" class="select glass">
+            <option>الرياضيات</option>
+            <option>الفيزياء</option>
+            <option>الكيمياء</option>
+            <option>الرسم الهندسي</option>
+            <option>الميكانيكا</option>
+            <option>عام</option>
+            <option>لغات</option>
+            <option>كهرباء</option>
+            <option>علوم الحاسب</option>
+            <option>الإنتاج</option>
+          </select>
+        </div>
+        <div class="form-control">
+          <label class="label"><span class="label-text text-white">الترم</span></label>
+          <input type="number" id="course_sem" class="input glass" min="1" max="8" value="1">
+        </div>
+        <div class="form-control">
+          <label class="label"><span class="label-text text-white">الصعوبة</span></label>
+          <select id="course_difficulty" class="select glass">
+            <option>سهل</option>
+            <option selected>متوسط</option>
+            <option>متقدم</option>
+          </select>
+        </div>
+      </div>
+      
+      <div class="form-control">
+        <label class="label"><span class="label-text text-white">الوصف</span></label>
+        <textarea id="course_desc" class="textarea glass h-20" placeholder="وصف المادة"></textarea>
+      </div>
+      
+      <div class="form-control">
+        <label class="label">
+          <span class="label-text text-white">رابط الفيديو (يوتيوب)</span>
+        </label>
+        <input type="url" id="course_video" class="input glass" placeholder="https://youtube.com/watch?v=...">
+      </div>
+      
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div class="form-control">
+          <label class="label"><span class="label-text text-white">الأيقونة</span></label>
+          <div class="flex gap-2 items-center">
+            <input type="text" id="course_icon" class="input glass flex-1" placeholder="📚" maxlength="2" readonly>
+            <button type="button" class="btn btn-outline btn-cyan" onclick="openIconPicker()">
+              <i data-lucide="smile" class="w-4 h-4"></i> اختر
+            </button>
+          </div>
+        </div>
+        
+        <div class="form-control">
+          <label class="label"><span class="label-text text-white">اللون</span></label>
+          <select id="course_color" class="select glass">
+            <option value="cyan">أزرق فاتح</option>
+            <option value="purple">بنفسجي</option>
+            <option value="pink">وردي</option>
+            <option value="green">أخضر</option>
+            <option value="blue">أزرق</option>
+            <option value="red">أحمر</option>
+            <option value="orange">برتقالي</option>
+            <option value="yellow">أصفر</option>
+          </select>
+        </div>
+      </div>
+      
+      <div class="divider text-cyan-300">الروابط (15 رابط لكل قسم)</div>
+      
+      <div class="space-y-3">
+        <div class="collapse collapse-arrow glass">
+          <input type="checkbox"> 
+          <div class="collapse-title font-medium">المحاضرات</div>
+          <div class="collapse-content">
+            <div id="lectures_container" class="space-y-2"></div>
+            <button type="button" class="btn btn-sm btn-outline btn-cyan mt-2" onclick="generateLinkInputs('lectures', 15)">
+              توليد حقول الروابط
+            </button>
+          </div>
+        </div>
+        
+        <div class="collapse collapse-arrow glass">
+          <input type="checkbox">
+          <div class="collapse-title font-medium">الأسئلة</div>
+          <div class="collapse-content">
+            <div id="questions_container" class="space-y-2"></div>
+            <button type="button" class="btn btn-sm btn-outline btn-cyan mt-2" onclick="generateLinkInputs('questions', 15)">
+              توليد حقول الروابط
+            </button>
+          </div>
+        </div>
+        
+        <div class="collapse collapse-arrow glass">
+          <input type="checkbox">
+          <div class="collapse-title font-medium">الحلول</div>
+          <div class="collapse-content">
+            <div id="solutions_container" class="space-y-2"></div>
+            <button type="button" class="btn btn-sm btn-outline btn-cyan mt-2" onclick="generateLinkInputs('solutions', 15)">
+              توليد حقول الروابط
+            </button>
+          </div>
+        </div>
+        
+        <div class="collapse collapse-arrow glass">
+          <input type="checkbox">
+          <div class="collapse-title font-medium">الامتحانات</div>
+          <div class="collapse-content">
+            <div id="exams_container" class="space-y-2"></div>
+            <button type="button" class="btn btn-sm btn-outline btn-cyan mt-2" onclick="generateLinkInputs('exams', 15)">
+              توليد حقول الروابط
+            </button>
+          </div>
+        </div>
+        
+        <div class="collapse collapse-arrow glass">
+          <input type="checkbox">
+          <div class="collapse-title font-medium">حلول الامتحانات</div>
+          <div class="collapse-content">
+            <div id="exam_solutions_container" class="space-y-2"></div>
+            <button type="button" class="btn btn-sm btn-outline btn-cyan mt-2" onclick="generateLinkInputs('exam_solutions', 15)">
+              توليد حقول الروابط
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <div class="modal-action">
+      <button type="button" class="btn btn-outline" onclick="document.getElementById('add_course_modal').close()">إلغاء</button>
+      <button type="button" class="btn btn-primary" onclick="saveCourse()">
+        <i data-lucide="save" class="w-4 h-4"></i> حفظ المادة
+      </button>
+    </div>
+  </div>
+  <form method="dialog" class="modal-backdrop"><button>إغلاق</button></form>
+</dialog>
+
+<script>
+// تكوين Firebase
+const firebaseConfig = {
+  apiKey: "AIzaSyBOKP1ngVTwxN9z49v4GrD9iGp-Fj7ITag",
+  authDomain: "endneering.firebaseapp.com",
+  databaseURL: "https://endneering-default-rtdb.firebaseio.com",
+  projectId: "endneering",
+  storageBucket: "endneering.firebasestorage.app",
+  messagingSenderId: "549350567726",
+  appId: "1:549350567726:web:099f30b90a1a60f80614bf",
+  measurementId: "G-PPXQVEMPWC"
+};
+
+// تهيئة Firebase
+const app = firebase.initializeApp(firebaseConfig);
+const database = firebase.database();
+const auth = firebase.auth();
+
+// بيانات تسجيل دخول المدير
+const ADMIN_EMAIL = 'admin@engineering.com';
+const ADMIN_PASSWORD = 'admin123';
+
+let courses = [];
+let currentCourses = [];
+let isAdmin = false;
+let currentTheme = 'dark';
+let editingCourseCode = null;
+let favorites = JSON.parse(localStorage.getItem('favorites')) || [];
+
+async function initApp() {
+  // عرض نوع التخزين المستخدم
+  const storageMode = document.getElementById('storageMode');
+  storageMode.textContent = '☁️ قاعدة بيانات Firebase نشطة - التعديلات تظهر للجميع';
+  
+  changeTheme(currentTheme);
+  await loadCourses();
+  updateStats();
+  populateFilters();
+  renderCourses(courses);
+  lucide.createIcons();
+  
+  // فحص حالة تسجيل الدخول
+  checkAdminStatus();
+  
+  // الاستماع للتحديثات في الوقت الحقيقي
+  setupRealtimeListener();
+}
+
+function setupRealtimeListener() {
+  const coursesRef = database.ref('engineering_courses');
+  coursesRef.on('value', (snapshot) => {
+    if (snapshot.exists()) {
+      const data = snapshot.val();
+      // تحويل البيانات من Firebase إلى مصفوفة
+      courses = Array.isArray(data) ? data : Object.values(data || {});
+      currentCourses = [...courses];
+      updateStats();
+      populateFilters();
+      renderCourses(currentCourses);
+      console.log('🔄 تم تحديث البيانات من Firebase');
+    }
+  });
+}
+
+function loadCourses() {
+  return new Promise((resolve) => {
+    const coursesRef = database.ref('engineering_courses');
+    
+    coursesRef.once('value', (snapshot) => {
+      if (snapshot.exists()) {
+        const data = snapshot.val();
+        // تحويل البيانات من Firebase إلى مصفوفة
+        courses = Array.isArray(data) ? data : Object.values(data || {});
+        console.log('✅ تم تحميل المواد من Firebase:', courses.length);
+      } else {
+        courses = getDefaultCourses();
+        console.log('📦 تحميل المواد الافتراضية');
+        saveCourses().then(() => {
+          console.log('✅ تم حفظ المواد الافتراضية في Firebase');
+        });
+      }
+      currentCourses = [...courses];
+      resolve(courses);
+    });
+  });
+}
+
+async function saveCourses() {
+  try {
+    console.log('💾 جاري حفظ المواد في Firebase:', courses.length);
+    await database.ref('engineering_courses').set(courses);
+    console.log('✅ تم الحفظ بنجاح في Firebase');
+    return true;
+  } catch (err) {
+    console.error('❌ خطأ في الحفظ:', err);
+    showNotification('فشل في حفظ المواد: ' + err.message, 'error');
+    return false;
+  }
+}
+
+function checkAdminStatus() {
+  const savedAdmin = sessionStorage.getItem('isAdmin');
+  if (savedAdmin === 'true') {
+    isAdmin = true;
+    updateAdminUI();
+  }
+}
+
+function toggleAdminLogin() {
+  if (isAdmin) {
+    logoutAdmin();
+  } else {
+    document.getElementById('admin_login_modal').showModal();
+    lucide.createIcons();
+  }
+}
+
+function loginAdmin() {
+  const email = document.getElementById('admin_username').value;
+  const password = document.getElementById('admin_password').value;
+  const errorDiv = document.getElementById('login_error');
+  
+  auth.signInWithEmailAndPassword(email, password)
+    .then((userCredential) => {
+      isAdmin = true;
+      sessionStorage.setItem('isAdmin', 'true');
+      updateAdminUI();
+      document.getElementById('admin_login_modal').close();
+      showNotification('تم تسجيل الدخول بنجاح! يمكنك الآن التعديل على المواد', 'success');
+      document.getElementById('admin_username').value = '';
+      document.getElementById('admin_password').value = '';
+      errorDiv.style.display = 'none';
+    })
+    .catch((error) => {
+      errorDiv.textContent = 'البريد الإلكتروني أو كلمة المرور غير صحيحة';
+      errorDiv.style.display = 'block';
+    });
+}
+
+function logoutAdmin() {
+  if (confirm('هل تريد تسجيل الخروج من وضع المدير؟')) {
+    auth.signOut().then(() => {
+      isAdmin = false;
+      sessionStorage.removeItem('isAdmin');
+      updateAdminUI();
+      showNotification('تم تسجيل الخروج بنجاح', 'info');
+      renderCourses(currentCourses);
+    });
+  }
+}
+
+function updateAdminUI() {
+  const adminBtn = document.getElementById('adminBtn');
+  const addCourseBtn = document.getElementById('addCourseBtn');
+  const adminStatus = document.getElementById('adminStatus');
+  
+  if (isAdmin) {
+    adminBtn.innerHTML = '<i data-lucide="log-out" class="w-6 h-6 text-red-400"></i>';
+    adminBtn.title = 'تسجيل خروج';
+    addCourseBtn.style.display = 'block';
+    adminStatus.style.display = 'block';
+  } else {
+    adminBtn.innerHTML = '<i data-lucide="shield" class="w-6 h-6 text-orange-400"></i>';
+    adminBtn.title = 'تسجيل دخول المدير';
+    addCourseBtn.style.display = 'none';
+    adminStatus.style.display = 'none';
+  }
+  
+  lucide.createIcons();
+}
+
+function getDefaultCourses() {
+  return [
+    {
+      code: "MATH101", name: "تفاضل وتكامل", dept: "الرياضيات", sem: 1, color: "cyan", icon: "∫",
+      desc: "دراسة النهايات، المشتقات، التكاملات وتطبيقاتها.", difficulty: "متقدم",
+      video: "https://www.youtube.com/watch?v=WUvTyaaNkzM", rating: 4.5,
+      lectures: Array(15).fill(0).map((_, i) => ({id: i+1, url: `https://example.com/math101/lecture${i+1}`})),
+      questions: Array(15).fill(0).map((_, i) => ({id: i+1, url: `https://example.com/math101/question${i+1}`})),
+      solutions: Array(15).fill(0).map((_, i) => ({id: i+1, url: `https://example.com/math101/solution${i+1}`})),
+      exams: Array(15).fill(0).map((_, i) => ({id: i+1, url: `https://example.com/math101/exam${i+1}`})),
+      examSolutions: Array(15).fill(0).map((_, i) => ({id: i+1, url: `https://example.com/math101/exam-solution${i+1}`}))
+    },
+    {
+      code: "PHYS101", name: "فيزياء", dept: "الفيزياء", sem: 1, color: "purple", icon: "🔬",
+      desc: "دراسة القوانين الأساسية للفيزياء والميكانيكا.", difficulty: "متقدم",
+      video: "https://www.youtube.com/watch?v=WUvTyaaNkzM", rating: 4.2,
+      lectures: Array(15).fill(0).map((_, i) => ({id: i+1, url: `https://example.com/phys101/lecture${i+1}`})),
+      questions: Array(15).fill(0).map((_, i) => ({id: i+1, url: `https://example.com/phys101/question${i+1}`})),
+      solutions: Array(15).fill(0).map((_, i) => ({id: i+1, url: `https://example.com/phys101/solution${i+1}`})),
+      exams: Array(15).fill(0).map((_, i) => ({id: i+1, url: `https://example.com/phys101/exam${i+1}`})),
+      examSolutions: Array(15).fill(0).map((_, i) => ({id: i+1, url: `https://example.com/phys101/exam-solution${i+1}`}))
+    },
+    {
+      code: "CHEM101", name: "كيمياء", dept: "الكيمياء", sem: 1, color: "green", icon: "🧪",
+      desc: "التركيب الذري والروابط الكيميائية.", difficulty: "متوسط",
+      video: "https://www.youtube.com/watch?v=WUvTyaaNkzM", rating: 3.8,
+      lectures: Array(15).fill(0).map((_, i) => ({id: i+1, url: `https://example.com/chem101/lecture${i+1}`})),
+      questions: Array(15).fill(0).map((_, i) => ({id: i+1, url: `https://example.com/chem101/question${i+1}`})),
+      solutions: Array(15).fill(0).map((_, i) => ({id: i+1, url: `https://example.com/chem101/solution${i+1}`})),
+      exams: Array(15).fill(0).map((_, i) => ({id: i+1, url: `https://example.com/chem101/exam${i+1}`})),
+      examSolutions: Array(15).fill(0).map((_, i) => ({id: i+1, url: `https://example.com/chem101/exam-solution${i+1}`}))
+    }
+  ];
+}
+
+function updateStats() {
+  document.getElementById('totalCourses').textContent = courses.length;
+  const depts = new Set(courses.map(c => c.dept));
+  document.getElementById('totalDepts').textContent = depts.size;
+}
+
+function populateFilters() {
+  const depts = [...new Set(courses.map(c => c.dept))];
+  const sems = [...new Set(courses.map(c => c.sem))].sort((a, b) => a - b);
+  
+  const deptFilter = document.getElementById('deptFilter');
+  deptFilter.innerHTML = '<option value="">كل الأقسام 📚</option>';
+  depts.forEach(dept => {
+    deptFilter.innerHTML += `<option value="${dept}">${dept}</option>`;
+  });
+  
+  const semFilter = document.getElementById('semFilter');
+  semFilter.innerHTML = '<option value="">كل الترمات 📅</option>';
+  sems.forEach(sem => {
+    semFilter.innerHTML += `<option value="${sem}">ترم ${sem}</option>`;
+  });
+}
+
+function changeTheme(theme) {
+  const body = document.getElementById('mainBody');
+  body.className = body.className.replace(/theme-\w+/, `theme-${theme}`);
+  currentTheme = theme;
+  showNotification(`تم تغيير المظهر`, 'success');
+}
+
+function renderCourses(courseList) {
+  const grid = document.getElementById('coursesGrid');
+  const resultsCount = document.getElementById('resultsCount');
+  grid.innerHTML = '';
+  
+  resultsCount.textContent = `تم العثور على ${courseList.length} مادة`;
+
+  if (courseList.length === 0) {
+    grid.innerHTML = `
+      <div class="col-span-full text-center py-12">
+        <i data-lucide="search-x" class="w-16 h-16 mx-auto text-gray-500 mb-4"></i>
+        <h3 class="text-xl font-bold text-gray-400 mb-2">لم يتم العثور على مواد</h3>
+      </div>
+    `;
+    lucide.createIcons();
+    return;
+  }
+
+  courseList.forEach((course, index) => {
+    const isFavorite = favorites.includes(course.code);
+    
+    const card = document.createElement('div');
+    card.className = 'card glass-strong course-card text-right';
+    card.style.setProperty('--index', index);
+    
+    const adminButtons = isAdmin ? `
+      <button class="btn btn-sm btn-outline btn-purple" onclick="editCourse('${course.code}')">
+        <i data-lucide="edit" class="w-4 h-4"></i> تعديل
+      </button>
+      <button class="btn btn-sm btn-outline btn-error" onclick="deleteCourse('${course.code}')">
+        <i data-lucide="trash-2" class="w-4 h-4"></i> حذف
+      </button>
+    ` : '';
+    
+    card.innerHTML = `
+      <div class="card-body p-5">
+        <div class="flex justify-between items-start mb-3">
+          <span class="badge badge-lg bg-${course.color}-600 text-white font-bold p-3">${course.code}</span>
+          <div class="flex items-center gap-2">
+            <button class="favorite-btn ${isFavorite ? 'active' : ''}" onclick="toggleFavorite('${course.code}')">
+              <i data-lucide="heart" class="w-5 h-5 ${isFavorite ? 'fill-current' : ''}"></i>
+            </button>
+            <span class="text-4xl text-${course.color}-400">${course.icon}</span>
+          </div>
+        </div>
+        <h2 class="card-title text-2xl font-extrabold text-${course.color}-300 mb-2">${course.name}</h2>
+        <p class="text-gray-300 text-sm mb-3">${course.desc}</p>
+        
+        <div class="flex justify-between items-center text-xs text-gray-400 mb-3">
+          <span><i data-lucide="book" class="inline w-3 h-3 ml-1"></i> ${course.dept}</span>
+          <span><i data-lucide="calendar" class="inline w-3 h-3 ml-1"></i> ترم ${course.sem}</span>
+          <span><i data-lucide="gauge" class="inline w-3 h-3 ml-1"></i> ${course.difficulty}</span>
+        </div>
+        
+        <div class="flex items-center mb-3">
+          <i data-lucide="star" class="w-4 h-4 text-yellow-400 fill-current"></i>
+          <span class="text-sm text-gray-300 mr-1">${course.rating}</span>
+        </div>
+        
+        <div class="card-actions justify-end gap-2 flex-wrap">
+          <button class="btn btn-sm btn-outline btn-${course.color}" onclick="playVideo('${course.code}')">
+            <i data-lucide="play-circle" class="w-4 h-4"></i> فيديو
+          </button>
+          <button class="btn btn-sm btn-outline btn-cyan" onclick="showResources('${course.code}')">
+            <i data-lucide="folder-open" class="w-4 h-4"></i> المصادر
+          </button>
+          ${adminButtons}
+        </div>
+      </div>
+    `;
+    grid.appendChild(card);
+  });
+
+  lucide.createIcons();
+}
+
+function filterCourses() {
+  const searchTerm = document.getElementById('search').value.toLowerCase();
+  const deptFilter = document.getElementById('deptFilter').value;
+  const semFilter = document.getElementById('semFilter').value;
+
+  currentCourses = courses.filter(course => {
+    const matchesSearch = course.name.toLowerCase().includes(searchTerm) ||
+                          course.code.toLowerCase().includes(searchTerm) ||
+                          course.desc.toLowerCase().includes(searchTerm);
+    
+    const matchesDept = deptFilter === "" || course.dept === deptFilter;
+    const matchesSem = semFilter === "" || course.sem.toString() === semFilter;
+    
+    return matchesSearch && matchesDept && matchesSem;
+  });
+
+  renderCourses(currentCourses);
+}
+
+function resetFilters() {
+  document.getElementById('search').value = '';
+  document.getElementById('deptFilter').value = '';
+  document.getElementById('semFilter').value = '';
+  currentCourses = [...courses];
+  renderCourses(currentCourses);
+}
+
+async function refreshCourses() {
+  showNotification('جاري تحديث المواد...', 'info');
+  try {
+    await loadCourses();
+    updateStats();
+    populateFilters();
+    filterCourses();
+    showNotification('تم تحديث المواد بنجاح', 'success');
+  } catch (err) {
+    showNotification('فشل التحديث', 'error');
+  }
+}
+
+function toggleFavorite(courseCode) {
+  const index = favorites.indexOf(courseCode);
+  if (index > -1) {
+    favorites.splice(index, 1);
+    showNotification('تم إزالة المادة من المفضلة', 'info');
+  } else {
+    favorites.push(courseCode);
+    showNotification('تم إضافة المادة إلى المفضلة', 'success');
+  }
+  localStorage.setItem('favorites', JSON.stringify(favorites));
+  renderCourses(currentCourses);
+}
+
+function getYouTubeEmbedUrl(url) {
+  if (!url) return null;
+  
+  let videoId = null;
+  
+  if (url.includes('youtube.com/watch?v=')) {
+    videoId = url.split('watch?v=')[1].split('&')[0];
+  } else if (url.includes('youtu.be/')) {
+    videoId = url.split('youtu.be/')[1].split('?')[0];
+  } else if (url.includes('youtube.com/embed/')) {
+    videoId = url.split('embed/')[1].split('?')[0];
+  }
+  
+  if (videoId) {
+    return `https://www.youtube.com/embed/${videoId}?rel=0&modestbranding=1`;
+  }
+  
+  return url;
+}
+
+function playVideo(courseCode) {
+  const course = courses.find(c => c.code === courseCode);
+  if (!course || !course.video) {
+    showNotification('لا يوجد فيديو متاح لهذه المادة', 'error');
+    return;
+  }
+
+  document.getElementById('video_modal_title').textContent = `${course.name} - الفيديو الأساسي`;
+  const contentDiv = document.getElementById('video_content');
+  
+  const embedUrl = getYouTubeEmbedUrl(course.video);
+  
+  if (embedUrl.includes('youtube.com/embed/')) {
+    contentDiv.innerHTML = `
+      <div class="video-container">
+        <iframe 
+          src="${embedUrl}" 
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
+          allowfullscreen>
+        </iframe>
+      </div>
+    `;
+  } else {
+    contentDiv.innerHTML = `
+      <div class="glass rounded-xl p-4 text-center">
+        <p class="mb-4">رابط الفيديو:</p>
+        <a href="${course.video}" target="_blank" class="btn btn-outline btn-cyan">
+          <i data-lucide="external-link" class="w-4 h-4 ml-2"></i>
+          فتح الفيديو
+        </a>
+      </div>
+    `;
+  }
+
+  lucide.createIcons();
+  document.getElementById('video_modal').showModal();
+}
+
+function closeVideoModal() {
+  document.getElementById('video_content').innerHTML = '';
+  document.getElementById('video_modal').close();
+}
+
+function showResources(courseCode) {
+  const course = courses.find(c => c.code === courseCode);
+  if (!course) return;
+
+  document.getElementById('resources_modal_title').textContent = `مصادر: ${course.name} (${course.code})`;
+  const contentDiv = document.getElementById('resources_content');
+  
+  contentDiv.innerHTML = `
+    ${generateResourceSection('محاضرات', course.lectures, 'purple', 'file-text')}
+    ${generateResourceSection('أسئلة', course.questions, 'pink', 'help-circle')}
+    ${generateResourceSection('حلول', course.solutions, 'green', 'check-square')}
+    ${generateResourceSection('امتحانات', course.exams, 'yellow', 'clipboard-list')}
+    ${generateResourceSection('حلول الامتحانات', course.examSolutions, 'orange', 'clipboard-check')}
+  `;
+
+  lucide.createIcons();
+  document.getElementById('resources_modal').showModal();
+}
+
+function generateResourceSection(title, items, color, icon) {
+  if (!items || items.length === 0) return '';
+  
+  return `
+    <div class="glass rounded-xl p-4 mb-4">
+      <h4 class="text-xl font-bold text-${color}-300 mb-3 flex items-center">
+        <i data-lucide="${icon}" class="w-5 h-5 ml-2"></i> ${title} (${items.length})
+      </h4>
+      <div class="grid grid-cols-3 md:grid-cols-5 gap-2">
+        ${items.map(item => `
+          <a href="${item.url}" target="_blank" class="btn btn-xs btn-outline btn-${color} text-xs">${item.id}</a>
+        `).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function openAddCourseModal() {
+  if (!isAdmin) {
+    showNotification('يجب تسجيل الدخول كمدير أولاً', 'error');
+    return;
+  }
+  
+  editingCourseCode = null;
+  document.getElementById('course_modal_title').textContent = 'إضافة مادة جديدة';
+  clearCourseForm();
+  document.getElementById('add_course_modal').showModal();
+  lucide.createIcons();
+}
+
+function editCourse(courseCode) {
+  if (!isAdmin) {
+    showNotification('يجب تسجيل الدخول كمدير للتعديل', 'error');
+    return;
+  }
+  
+  const course = courses.find(c => c.code === courseCode);
+  if (!course) return;
+  
+  editingCourseCode = courseCode;
+  document.getElementById('course_modal_title').textContent = `تعديل مادة: ${course.name}`;
+  
+  document.getElementById('course_code').value = course.code;
+  document.getElementById('course_name').value = course.name;
+  document.getElementById('course_dept').value = course.dept;
+  document.getElementById('course_sem').value = course.sem;
+  document.getElementById('course_difficulty').value = course.difficulty;
+  document.getElementById('course_desc').value = course.desc;
+  document.getElementById('course_video').value = course.video;
+  document.getElementById('course_icon').value = course.icon;
+  document.getElementById('course_color').value = course.color;
+  
+  document.getElementById('add_course_modal').showModal();
+  lucide.createIcons();
+}
+
+async function deleteCourse(courseCode) {
+  if (!isAdmin) {
+    showNotification('يجب تسجيل الدخول كمدير للحذف', 'error');
+    return;
+  }
+  
+  const course = courses.find(c => c.code === courseCode);
+  if (!course) return;
+  
+  if (!confirm(`هل أنت متأكد من حذف مادة "${course.name}" (${courseCode})؟\nسيتم حذفها للجميع!`)) return;
+  
+  // حذف من المصفوفة المحلية
+  courses = courses.filter(c => c.code !== courseCode);
+  currentCourses = currentCourses.filter(c => c.code !== courseCode);
+  
+  // حفظ في Firebase
+  const saved = await saveCourses();
+  
+  if (saved) {
+    updateStats();
+    populateFilters();
+    renderCourses(currentCourses);
+    showNotification('✅ تم حذف المادة بنجاح! التغيير متاح للجميع', 'success');
+  } else {
+    showNotification('❌ فشل في حذف المادة', 'error');
+    // إعادة تحميل البيانات من Firebase
+    await loadCourses();
+    renderCourses(currentCourses);
+  }
+}
+
+function clearCourseForm() {
+  document.getElementById('course_code').value = '';
+  document.getElementById('course_name').value = '';
+  document.getElementById('course_dept').selectedIndex = 0;
+  document.getElementById('course_sem').value = '1';
+  document.getElementById('course_difficulty').selectedIndex = 1;
+  document.getElementById('course_desc').value = '';
+  document.getElementById('course_video').value = '';
+  document.getElementById('course_icon').value = '📚';
+  document.getElementById('course_color').selectedIndex = 0;
+  
+  ['lectures', 'questions', 'solutions', 'exams', 'exam_solutions'].forEach(type => {
+    document.getElementById(`${type}_container`).innerHTML = '';
+  });
+}
+
+function generateLinkInputs(type, count) {
+  const container = document.getElementById(`${type}_container`);
+  container.innerHTML = '';
+  
+  for (let i = 1; i <= count; i++) {
+    const input = document.createElement('input');
+    input.type = 'url';
+    input.className = 'input input-sm glass w-full';
+    input.placeholder = `رابط ${i}`;
+    input.dataset.type = type;
+    input.dataset.id = i;
+    container.appendChild(input);
+  }
+}
+
+async function saveCourse() {
+  if (!isAdmin) {
+    showNotification('يجب تسجيل الدخول كمدير للحفظ', 'error');
+    return;
+  }
+  
+  const code = document.getElementById('course_code').value.trim();
+  const name = document.getElementById('course_name').value.trim();
+  
+  if (!code || !name) {
+    showNotification('يرجى إدخال كود واسم المادة', 'error');
+    return;
+  }
+  
+  const courseData = {
+    code: code,
+    name: name,
+    dept: document.getElementById('course_dept').value,
+    sem: parseInt(document.getElementById('course_sem').value),
+    difficulty: document.getElementById('course_difficulty').value,
+    desc: document.getElementById('course_desc').value,
+    video: document.getElementById('course_video').value || 'https://www.youtube.com/watch?v=WUvTyaaNkzM',
+    icon: document.getElementById('course_icon').value || '📚',
+    color: document.getElementById('course_color').value,
+    rating: 4.0,
+    lectures: getLinksFromContainer('lectures'),
+    questions: getLinksFromContainer('questions'),
+    solutions: getLinksFromContainer('solutions'),
+    exams: getLinksFromContainer('exams'),
+    examSolutions: getLinksFromContainer('exam_solutions')
+  };
+  
+  if (editingCourseCode) {
+    const index = courses.findIndex(c => c.code === editingCourseCode);
+    if (index !== -1) {
+      courses[index] = courseData;
+    }
+  } else {
+    if (courses.find(c => c.code === code)) {
+      showNotification('كود المادة موجود مسبقاً', 'error');
+      return;
+    }
+    courses.push(courseData);
+  }
+  
+  // حفظ البيانات في Firebase
+  const saved = await saveCourses();
+  
+  if (saved) {
+    updateStats();
+    populateFilters();
+    currentCourses = [...courses];
+    renderCourses(currentCourses);
+    document.getElementById('add_course_modal').close();
+    
+    if (editingCourseCode) {
+      showNotification('✅ تم تحديث المادة بنجاح! التغييرات متاحة للجميع الآن', 'success');
+    } else {
+      showNotification('✅ تم إضافة المادة بنجاح! ستظهر للجميع فوراً', 'success');
+    }
+  } else {
+    showNotification('❌ فشل في حفظ المادة، حاول مرة أخرى', 'error');
+  }
+}
+
+function getLinksFromContainer(type) {
+  const container = document.getElementById(`${type}_container`);
+  const inputs = container.querySelectorAll('input');
+  const links = [];
+  
+  inputs.forEach(input => {
+    if (input.value.trim()) {
+      links.push({ id: parseInt(input.dataset.id), url: input.value.trim() });
+    }
+  });
+  
+  return links.length > 0 ? links : Array(15).fill(0).map((_, i) => ({id: i+1, url: `https://example.com/${type}${i+1}`}));
+}
+
+function showNotification(message, type = 'info') {
+  const notification = document.createElement('div');
+  notification.className = `notification glass p-4 rounded-lg flex items-center gap-2 ${
+    type === 'success' ? 'border-r-4 border-green-500' : 
+    type === 'error' ? 'border-r-4 border-red-500' : 
+    'border-r-4 border-cyan-500'
+  }`;
+  
+  const icon = type === 'success' ? 'check-circle' : type === 'error' ? 'x-circle' : 'info';
+  
+  notification.innerHTML = `
+    <i data-lucide="${icon}" class="w-5 h-5 ${
+      type === 'success' ? 'text-green-400' : type === 'error' ? 'text-red-400' : 'text-cyan-400'
+    }"></i>
+    <span>${message}</span>
+  `;
+  
+  document.body.appendChild(notification);
+  lucide.createIcons();
+  
+  setTimeout(() => notification.remove(), 3000);
+}
+
+function openIconPicker() {
+  document.getElementById('icon_picker_modal').showModal();
+  lucide.createIcons();
+}
+
+function selectIcon(icon) {
+  document.getElementById('course_icon').value = icon;
+  document.getElementById('icon_picker_modal').close();
+  showNotification('تم اختيار الأيقونة: ' + icon, 'success');
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  initApp();
+});
+</script>
+</body>
+</html>
